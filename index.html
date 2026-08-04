@@ -900,6 +900,7 @@ main {
     <button data-cat="video" onclick="setCategory(this)">Video</button>
     <button data-cat="qr" onclick="setCategory(this)">QR Codes</button>
     <button data-cat="downloads" onclick="setCategory(this)">Downloads</button>
+    <button data-cat="geo" onclick="setCategory(this)">🌍 Geography</button>
     <button data-cat="insights" onclick="setCategory(this)">✦ Insights</button>
   </div>
 
@@ -944,6 +945,10 @@ main {
 
   <div id="content-publications-section" style="display:none">
     <div id="content-publications" class="content-block"></div>
+  </div>
+
+  <div id="geo-section" style="display:none; padding:0 24px; max-width:1280px; margin:0 auto 32px;">
+    <div id="geo-content"></div>
   </div>
 
   <div id="video-section" style="display:none; padding:0 24px; max-width:1280px; margin:0 auto 32px;">
@@ -1019,6 +1024,7 @@ let allRecords = [];
 let contentRecords = [];
 let qrRecords = [];
 let downloadsRecords = [];
+let geoRecords = [];
 let insightSections = [];
 let insightsLoaded = false;
 let authToken = sessionStorage.getItem('nfp_auth_token') || '';
@@ -1094,6 +1100,7 @@ async function loadData() {
     loadContentData();
     loadQrData();
     loadDownloadsData();
+    loadGeoData();
   } catch (err) {
     showError('Failed to load data: ' + err.message);
   }
@@ -1144,6 +1151,19 @@ async function loadDownloadsData() {
     downloadsRecords = data.records || [];
     renderDownloadsSection();
     renderDashboard(); // refresh compact card in All tab
+  } catch {}
+}
+
+async function loadGeoData() {
+  try {
+    const res = await fetch('/api/geo', {
+      headers: { 'X-Dashboard-Token': authToken },
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.configured || data.error) return;
+    geoRecords = data.records || [];
+    if (activeCategory === 'geo') renderGeoSection();
   } catch {}
 }
 
@@ -1619,6 +1639,145 @@ function renderVideoSection() {
     </div>
     ${videoTableHtml(videos, 'Videos', '#FF0000')}
     ${videoTableHtml(shorts, 'Shorts', '#FF6B6B')}`;
+}
+
+// ── Geography ──────────────────────────────────────────
+const GEO_FLAGS = {
+  'Netherlands':'🇳🇱','United States':'🇺🇸','United Kingdom':'🇬🇧','Germany':'🇩🇪',
+  'France':'🇫🇷','Belgium':'🇧🇪','Ireland':'🇮🇪','Spain':'🇪🇸','Italy':'🇮🇹',
+  'Switzerland':'🇨🇭','Sweden':'🇸🇪','Denmark':'🇩🇰','Ethiopia':'🇪🇹','Kenya':'🇰🇪',
+  'Nigeria':'🇳🇬','Ghana':'🇬🇭','Tanzania':'🇹🇿','Uganda':'🇺🇬','Rwanda':'🇷🇼',
+  'Mali':'🇲🇱','Burkina Faso':'🇧🇫',"Côte d'Ivoire":'🇨🇮','Senegal':'🇸🇳',
+  'Mozambique':'🇲🇿','Malawi':'🇲🇼','Zambia':'🇿🇲','South Africa':'🇿🇦','Egypt':'🇪🇬',
+  'India':'🇮🇳','Indonesia':'🇮🇩','Philippines':'🇵🇭','Vietnam':'🇻🇳','Bangladesh':'🇧🇩',
+  'Brazil':'🇧🇷','Mexico':'🇲🇽','Canada':'🇨🇦','Australia':'🇦🇺','Other':'🌐',
+};
+
+const GEO_PLATFORMS = [
+  { key: 'LinkedIn',                     label: 'LinkedIn',    color: '#0A66C2' },
+  { key: 'YouTube',                      label: 'YouTube',     color: '#FF0000' },
+  { key: 'Website – nlfoodpartnership.com', label: 'NFP Website', color: '#16A34A' },
+  { key: 'Website – nfpconnects.com',    label: 'NFPConnects', color: '#7C3AED' },
+  { key: 'QR Code Scans',                label: 'QR Scans',    color: '#EA580C' },
+  { key: 'Facebook',                     label: 'Facebook',    color: '#1877F2' },
+  { key: 'Instagram',                    label: 'Instagram',   color: '#E1306C' },
+];
+
+let activGeoPlatform = null;
+
+function renderGeoSection() {
+  const el = document.getElementById('geo-content');
+  if (!el) return;
+  const selected = getSelectedQuarter();
+  const [year, quarter] = selected.split(' ');
+
+  const quarterRecs = geoRecords.filter(r => r.year === year && r.quarter === quarter);
+
+  // Determine which platforms have data this quarter
+  const platformsWithData = GEO_PLATFORMS.filter(p =>
+    quarterRecs.some(r => r.platform === p.key)
+  );
+
+  if (!activGeoPlatform || !platformsWithData.find(p => p.key === activGeoPlatform)) {
+    activGeoPlatform = platformsWithData[0]?.key || GEO_PLATFORMS[0].key;
+  }
+
+  const platformRecs = quarterRecs
+    .filter(r => r.platform === activGeoPlatform)
+    .sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+
+  const isPercent = platformRecs[0]?.unit === '% of audience';
+  const maxVal = Math.max(...platformRecs.map(r => r.value || 0), 1);
+  const activPlatform = GEO_PLATFORMS.find(p => p.key === activGeoPlatform);
+
+  const platformBtns = GEO_PLATFORMS.map(p => {
+    const hasData = platformsWithData.find(d => d.key === p.key);
+    const isActive = p.key === activGeoPlatform;
+    return `<button onclick="activGeoPlatform='${p.key}';renderGeoSection()" style="
+      padding:7px 16px;border-radius:20px;border:1.5px solid ${isActive ? p.color : '#E2E8F0'};
+      background:${isActive ? p.color : 'white'};color:${isActive ? 'white' : (hasData ? '#334155' : '#CBD5E1')};
+      font-size:13px;font-weight:${isActive ? '600' : '400'};cursor:pointer;
+      opacity:${hasData ? '1' : '0.45'};transition:all .15s;">${p.label}</button>`;
+  }).join('');
+
+  const countryRows = platformRecs.length ? platformRecs.map((r, i) => {
+    const flag = GEO_FLAGS[r.country] || '🌐';
+    const pct  = (r.value / maxVal) * 100;
+    const label = isPercent ? `${r.value.toFixed(1)}%` : r.value.toLocaleString('nl-NL');
+    const barColor = activPlatform?.color || '#2563EB';
+    return `
+      <div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #F1F5F9;">
+        <div style="width:28px;text-align:center;font-size:18px;line-height:1;">${flag}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
+            <span style="font-size:14px;font-weight:600;color:#1E293B;">${escHtml(r.country)}</span>
+            <span style="font-size:14px;font-weight:700;color:${barColor};margin-left:12px;white-space:nowrap;">${label}</span>
+          </div>
+          <div style="height:6px;background:#F1F5F9;border-radius:3px;overflow:hidden;">
+            <div style="height:100%;width:${pct.toFixed(1)}%;background:${barColor};border-radius:3px;transition:width .4s;"></div>
+          </div>
+        </div>
+      </div>`;
+  }).join('') : `
+    <div style="padding:48px 0;text-align:center;color:#94A3B8;">
+      <div style="font-size:36px;margin-bottom:12px;">🌍</div>
+      <div style="font-size:15px;font-weight:600;color:#64748B;margin-bottom:6px;">No geography data yet for ${activPlatform?.label || ''}</div>
+      <div style="font-size:13px;color:#94A3B8;">Add ${quarter} ${year} data in the <em>Quarterly Audience Geography</em> Notion database to see it here.</div>
+    </div>`;
+
+  el.innerHTML = `
+    <div style="margin-bottom:28px;">
+      <h2 style="font-size:20px;font-weight:700;color:#1E293B;margin:0 0 4px;">Audience Geography</h2>
+      <p style="font-size:14px;color:#64748B;margin:0 0 20px;">${quarter} ${year} · top countries by platform</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">${platformBtns}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start;">
+      <div>
+        <div style="background:white;border:1px solid #E2E8F0;border-radius:14px;padding:24px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+            <div style="width:10px;height:10px;border-radius:50%;background:${activPlatform?.color || '#2563EB'};"></div>
+            <span style="font-size:15px;font-weight:700;color:#1E293B;">${activPlatform?.label || ''}</span>
+            ${platformRecs.length ? `<span style="font-size:12px;color:#94A3B8;margin-left:auto;">${isPercent ? '% of audience' : 'count'}</span>` : ''}
+          </div>
+          ${countryRows}
+        </div>
+      </div>
+      <div>
+        <div style="background:linear-gradient(135deg,#0F172A 0%,#1E3A5F 50%,#0F172A 100%);border-radius:14px;padding:28px;min-height:300px;position:relative;overflow:hidden;">
+          <div style="position:absolute;inset:0;opacity:0.07;background-image:radial-gradient(circle at 20% 50%,white 1px,transparent 1px),radial-gradient(circle at 80% 20%,white 1px,transparent 1px),radial-gradient(circle at 60% 80%,white 1px,transparent 1px);background-size:40px 40px,60px 60px,30px 30px;"></div>
+          <div style="position:relative;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#94A3B8;text-transform:uppercase;margin-bottom:16px;">Reach snapshot</div>
+            ${platformRecs.length ? platformRecs.map((r, i) => {
+              const flag = GEO_FLAGS[r.country] || '🌐';
+              const label = isPercent ? `${r.value.toFixed(1)}%` : r.value.toLocaleString('nl-NL');
+              const opacity = Math.max(0.35, 1 - i * 0.15);
+              return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;opacity:${opacity};">
+                <span style="font-size:20px;">${flag}</span>
+                <span style="font-size:13px;color:white;font-weight:500;flex:1;">${escHtml(r.country)}</span>
+                <span style="font-size:13px;color:#60A5FA;font-weight:700;">${label}</span>
+              </div>`;
+            }).join('') : `<div style="color:#475569;font-size:13px;margin-top:16px;">No data for this quarter yet.</div>`}
+          </div>
+        </div>
+        ${platformsWithData.length > 0 ? `
+        <div style="margin-top:20px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:18px;">
+          <div style="font-size:12px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;">This quarter across platforms</div>
+          ${GEO_PLATFORMS.filter(p => platformsWithData.find(d => d.key === p.key)).map(p => {
+            const top = quarterRecs.filter(r => r.platform === p.key).sort((a,b)=>(a.rank??99)-(b.rank??99))[0];
+            if (!top) return '';
+            const flag = GEO_FLAGS[top.country] || '🌐';
+            const label = top.unit === '% of audience' ? `${top.value.toFixed(1)}%` : top.value.toLocaleString('nl-NL');
+            return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <div style="width:8px;height:8px;border-radius:50%;background:${p.color};flex-shrink:0;"></div>
+              <span style="font-size:12px;color:#64748B;width:90px;">${p.label}</span>
+              <span style="font-size:14px;">${flag}</span>
+              <span style="font-size:13px;font-weight:600;color:#1E293B;">${escHtml(top.country)}</span>
+              <span style="font-size:12px;color:#94A3B8;margin-left:auto;">${label}</span>
+            </div>`;
+          }).join('')}
+        </div>` : ''}
+      </div>
+    </div>`;
 }
 
 // ── Downloads ─────────────────────────────────────────
@@ -2151,19 +2310,21 @@ function onQuarterChange() {
   if (activeCategory === 'qr') { renderQrSection(); return; }
   if (activeCategory === 'downloads') { renderDownloadsSection(); return; }
   if (activeCategory === 'video') { renderVideoSection(); return; }
+  if (activeCategory === 'geo') { renderGeoSection(); return; }
   renderDashboard();
   renderContentSection();
   renderPublicationsSection();
 }
 
 // ── Category filter ──────────────────────────────────
-const SPECIAL_SECTIONS = ['insights', 'qr', 'downloads', 'video'];
+const SPECIAL_SECTIONS = ['insights', 'qr', 'downloads', 'video', 'geo'];
 
 function hideAllSpecialSections() {
   document.getElementById('insights-section').style.display = 'none';
   document.getElementById('qr-section').style.display = 'none';
   document.getElementById('downloads-section').style.display = 'none';
   document.getElementById('video-section').style.display = 'none';
+  document.getElementById('geo-section').style.display = 'none';
 }
 
 function setCategory(btn) {
@@ -2215,6 +2376,15 @@ function setCategory(btn) {
     document.getElementById('content-newsletter-section').style.display = 'none';
     document.getElementById('content-publications-section').style.display = 'none';
     renderVideoSection();
+    return;
+  }
+  if (activeCategory === 'geo') {
+    document.getElementById('geo-section').style.display = 'block';
+    document.getElementById('cards-grid').style.display = 'none';
+    document.getElementById('content-section').style.display = 'none';
+    document.getElementById('content-newsletter-section').style.display = 'none';
+    document.getElementById('content-publications-section').style.display = 'none';
+    renderGeoSection();
     return;
   }
   renderDashboard();
