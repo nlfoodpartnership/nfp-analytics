@@ -1754,101 +1754,19 @@ function renderAnnualSection() {
     </p>
   </div>`;
 
-  // ── platform cards grid ──
-  html += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px;">`;
-
-  for (const platform of platforms) {
-    const metric = PRIMARY_METRIC[platform];
-    const color  = PLATFORM_COLOR[platform] || '#64748B';
-    const label  = PLATFORM_SHORT[platform] || platform;
-    const isFlow = FLOW_METRICS.has(metric);
-
-    // Rows: one per year
-    const rows = years.map(yr => {
-      const val  = getAnnual(platform, metric, yr);
-      const qs   = availableQuarters(platform, yr);
-      const partial = isPartialYear(platform, yr);
-      return { yr, val, qs, partial };
-    }).filter(r => r.val !== null || r.qs.length > 0);
-
-    if (!rows.length) continue;
-
-    const maxVal = Math.max(...rows.map(r => r.val || 0));
-
-    // secondary metrics
-    const allMetrics = [...new Set(allRecords.filter(r => r.platform === platform).map(r => r.metric))];
-    const secondaryMetrics = allMetrics.filter(m => m !== metric).slice(0, 3);
-
-    html += `<div style="background:#1E293B;border:1px solid #334155;border-radius:12px;padding:20px;position:relative;overflow:hidden;">
-      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${color};border-radius:12px 12px 0 0;"></div>
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
-        <div style="width:10px;height:10px;border-radius:50%;background:${color};flex-shrink:0;"></div>
-        <div style="font-size:14px;font-weight:700;color:#F1F5F9;">${label}</div>
-        <div style="margin-left:auto;font-size:11px;color:#64748B;">${metric}</div>
-      </div>`;
-
-    // year rows with inline bar
-    html += `<div style="display:flex;flex-direction:column;gap:8px;">`;
-    for (const row of rows) {
-      if (row.val === null) continue;
-      const barPct = maxVal > 0 ? Math.round((row.val / maxVal) * 100) : 0;
-      const partialTag = row.partial ? ` <span title="${row.qs.join(', ')} only" style="color:#F59E0B;font-size:10px;">★</span>` : '';
-      const prevRow = rows[rows.indexOf(row) - 1];
-      let changePill = '';
-      if (prevRow && prevRow.val) {
-        const delta = row.val - prevRow.val;
-        const pct = Math.round((delta / prevRow.val) * 100);
-        const up = delta >= 0;
-        changePill = `<span style="font-size:10px;padding:1px 5px;border-radius:4px;background:${up ? '#14532D' : '#7F1D1D'};color:${up ? '#86EFAC' : '#FCA5A5'};margin-left:6px;">${up ? '▲' : '▼'} ${Math.abs(pct)}%</span>`;
-      }
-      html += `<div>
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-          <span style="font-size:12px;color:#94A3B8;">${row.yr}${partialTag}</span>
-          <span style="font-size:14px;font-weight:700;color:#F1F5F9;">${fmt(row.val, metric)}${changePill}</span>
-        </div>
-        <div style="height:4px;background:#334155;border-radius:2px;">
-          <div style="height:4px;width:${barPct}%;background:${color};border-radius:2px;opacity:0.85;"></div>
-        </div>
-      </div>`;
-    }
-    html += `</div>`;
-
-    // secondary metrics summary (latest available year)
-    if (secondaryMetrics.length) {
-      const latestYr = rows[rows.length - 1]?.yr;
-      if (latestYr) {
-        const chips = secondaryMetrics.map(m => {
-          const v = getAnnual(platform, m, latestYr);
-          if (v === null) return '';
-          return `<div style="background:#0F172A;border:1px solid #334155;border-radius:6px;padding:5px 10px;font-size:11px;color:#94A3B8;">
-            <span style="color:#CBD5E1;font-weight:600;">${fmt(v, m)}</span> ${m}
-          </div>`;
-        }).filter(Boolean).join('');
-        if (chips) {
-          html += `<div style="margin-top:12px;padding-top:12px;border-top:1px solid #1E3A5F;">
-            <div style="font-size:10px;color:#475569;margin-bottom:6px;">${latestYr} · other metrics</div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;">${chips}</div>
-          </div>`;
-        }
-      }
-    }
-
-    html += `</div>`;
-  }
-
-  html += `</div>`;
-
-  // ── cross-platform summary table ──
+  // ── cross-platform summary table (shown first) ──
   if (years.length && platforms.length) {
-    html += `<div style="margin-top:36px;">
-      <h3 style="font-size:16px;font-weight:700;color:#F1F5F9;margin:0 0 16px;">Year-over-Year Summary</h3>
+    html += `<div style="margin-bottom:36px;background:#1E293B;border:1px solid #334155;border-radius:12px;overflow:hidden;">
+      <div style="padding:16px 20px;border-bottom:1px solid #334155;">
+        <h3 style="font-size:15px;font-weight:700;color:#F1F5F9;margin:0;">Year-over-Year Summary</h3>
+      </div>
       <div style="overflow-x:auto;">
       <table style="width:100%;border-collapse:collapse;font-size:13px;">
         <thead>
           <tr style="border-bottom:1px solid #334155;">
-            <th style="text-align:left;padding:8px 12px;color:#64748B;font-weight:500;">Platform</th>
-            <th style="text-align:left;padding:8px 12px;color:#64748B;font-weight:500;">Metric</th>
-            ${years.map(yr => `<th style="text-align:right;padding:8px 12px;color:#64748B;font-weight:500;">${yr}</th>`).join('')}
+            <th style="text-align:left;padding:10px 20px;color:#64748B;font-weight:500;">Platform</th>
+            <th style="text-align:left;padding:10px 12px;color:#64748B;font-weight:500;">Metric</th>
+            ${years.map(yr => `<th style="text-align:right;padding:10px 20px;color:#64748B;font-weight:500;">${yr}</th>`).join('')}
           </tr>
         </thead>
         <tbody>`;
@@ -1861,18 +1779,89 @@ function renderAnnualSection() {
       if (vals.every(v => v === null)) continue;
       const partial = years.map(yr => isPartialYear(platform, yr));
 
-      html += `<tr style="border-bottom:1px solid #1E293B;">
-        <td style="padding:8px 12px;color:#CBD5E1;display:flex;align-items:center;gap:6px;">
-          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};"></span>
-          ${label}
+      // year-over-year change for last column
+      const lastTwo = vals.filter(v => v !== null).slice(-2);
+      let rowChange = '';
+      if (lastTwo.length === 2) {
+        const delta = lastTwo[1] - lastTwo[0];
+        const pct = Math.round((delta / lastTwo[0]) * 100);
+        const up = delta >= 0;
+        rowChange = `<td style="text-align:right;padding:10px 20px;font-size:11px;">
+          <span style="padding:2px 6px;border-radius:4px;background:${up ? '#14532D' : '#7F1D1D'};color:${up ? '#86EFAC' : '#FCA5A5'};">${up ? '▲' : '▼'} ${Math.abs(pct)}%</span>
+        </td>`;
+      }
+
+      html += `<tr style="border-bottom:1px solid #0F172A;">
+        <td style="padding:10px 20px;color:#CBD5E1;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0;"></span>
+            ${label}
+          </div>
         </td>
-        <td style="padding:8px 12px;color:#64748B;">${metric}</td>
-        ${vals.map((v, i) => `<td style="text-align:right;padding:8px 12px;color:${v !== null ? '#F1F5F9' : '#475569'};">${v !== null ? fmt(v, metric) + (partial[i] ? ' ★' : '') : '—'}</td>`).join('')}
+        <td style="padding:10px 12px;color:#64748B;">${metric}</td>
+        ${vals.map((v, i) => `<td style="text-align:right;padding:10px 20px;color:${v !== null ? '#F1F5F9' : '#475569'};font-weight:${v !== null ? '600' : '400'};">${v !== null ? fmt(v, metric) + (partial[i] ? '<span style="color:#F59E0B;font-size:10px;"> ★</span>' : '') : '—'}</td>`).join('')}
+        ${lastTwo.length === 2 ? rowChange : ''}
       </tr>`;
     }
 
     html += `</tbody></table></div></div>`;
   }
+
+  // ── per-platform detail cards ──
+  html += `<h3 style="font-size:15px;font-weight:700;color:#F1F5F9;margin:0 0 16px;">Platform Detail</h3>`;
+  html += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">`;
+
+  for (const platform of platforms) {
+    const metric = PRIMARY_METRIC[platform];
+    const color  = PLATFORM_COLOR[platform] || '#64748B';
+    const label  = PLATFORM_SHORT[platform] || platform;
+
+    const rows = years.map(yr => {
+      const val     = getAnnual(platform, metric, yr);
+      const qs      = availableQuarters(platform, yr);
+      const partial = isPartialYear(platform, yr);
+      return { yr, val, qs, partial };
+    }).filter(r => r.val !== null);
+
+    if (!rows.length) continue;
+
+    const maxVal = Math.max(...rows.map(r => r.val || 0));
+
+    html += `<div style="background:#1E293B;border:1px solid #334155;border-radius:10px;padding:16px;position:relative;overflow:hidden;">
+      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${color};border-radius:10px 10px 0 0;"></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+        <div style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0;"></div>
+        <div style="font-size:13px;font-weight:700;color:#F1F5F9;">${label}</div>
+        <div style="margin-left:auto;font-size:10px;color:#475569;">${metric}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px;">`;
+
+    for (const row of rows) {
+      const barPct = maxVal > 0 ? Math.round((row.val / maxVal) * 100) : 0;
+      const partialTag = row.partial ? ` <span title="${row.qs.join(', ')} only" style="color:#F59E0B;font-size:9px;">★</span>` : '';
+      const prevRow = rows[rows.indexOf(row) - 1];
+      let changePill = '';
+      if (prevRow && prevRow.val) {
+        const delta = row.val - prevRow.val;
+        const pct = Math.round((delta / prevRow.val) * 100);
+        const up = delta >= 0;
+        changePill = `<span style="font-size:9px;padding:1px 4px;border-radius:3px;background:${up ? '#14532D' : '#7F1D1D'};color:${up ? '#86EFAC' : '#FCA5A5'};margin-left:4px;">${up ? '▲' : '▼'}${Math.abs(pct)}%</span>`;
+      }
+      html += `<div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;">
+          <span style="font-size:11px;color:#94A3B8;">${row.yr}${partialTag}</span>
+          <span style="font-size:13px;font-weight:700;color:#F1F5F9;">${fmt(row.val, metric)}${changePill}</span>
+        </div>
+        <div style="height:3px;background:#334155;border-radius:2px;">
+          <div style="height:3px;width:${barPct}%;background:${color};border-radius:2px;opacity:0.8;"></div>
+        </div>
+      </div>`;
+    }
+
+    html += `</div></div>`;
+  }
+
+  html += `</div>`;
 
   el.innerHTML = html;
 }
