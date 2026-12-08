@@ -575,6 +575,48 @@ main {
   color: #1E293B;
 }
 
+/* ── Signal bar ── */
+.signal-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  border-left: 4px solid #94A3B8;
+}
+.signal-bar-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #94A3B8;
+  align-self: center;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+.signal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: opacity .15s, transform .1s;
+  white-space: nowrap;
+}
+.signal-chip:hover { opacity: .85; transform: translateY(-1px); }
+.signal-chip.sig-strategy  { background:#DCFCE7; color:#15803D; border-color:#BBF7D0; }
+.signal-chip.sig-win       { background:#CFFAFE; color:#0E7490; border-color:#A5F3FC; }
+.signal-chip.sig-watch     { background:#FEF9C3; color:#854D0E; border-color:#FDE047; }
+.signal-chip.sig-risk      { background:#FEE2E2; color:#991B1B; border-color:#FECACA; }
+.signal-chip.sig-default   { background:#F1F5F9; color:#475569; border-color:#E2E8F0; }
+
 .insight-card {
   background: white;
   border-radius: 12px;
@@ -584,6 +626,9 @@ main {
   border-left: 4px solid #2563EB;
 }
 .insight-card.strategy-card { border-left-color: #16A34A; }
+.insight-card.win-card      { border-left-color: #0E7490; }
+.insight-card.watch-card    { border-left-color: #CA8A04; }
+.insight-card.risk-card     { border-left-color: #DC2626; }
 .strategy-badge-inline {
   font-size: 10px;
   font-weight: 700;
@@ -3142,6 +3187,19 @@ function renderStrategyStrip() {
   </div>`;
 }
 
+function classifyInsight(title) {
+  const t = title.toLowerCase();
+  if (t.includes('strateg') || t.includes('goal') || t.includes('alignment') || t.includes('annual plan') || t.includes('objective'))
+    return { type: 'strategy', chipClass: 'sig-strategy', cardClass: 'strategy-card', icon: '🎯', label: 'Strategic' };
+  if (t.includes('record') || t.includes('growth') || t.includes('milestone') || t.includes('best') || t.includes('highest') || t.includes('success') || t.includes('increase'))
+    return { type: 'win',      chipClass: 'sig-win',      cardClass: 'win-card',      icon: '✦',  label: 'Win' };
+  if (t.includes('decline') || t.includes('drop') || t.includes('low') || t.includes('below') || t.includes('miss') || t.includes('concern') || t.includes('slow'))
+    return { type: 'risk',     chipClass: 'sig-risk',     cardClass: 'risk-card',     icon: '▼',  label: 'Risk' };
+  if (t.includes('watch') || t.includes('trend') || t.includes('monitor') || t.includes('note') || t.includes('update') || t.includes('change'))
+    return { type: 'watch',    chipClass: 'sig-watch',    cardClass: 'watch-card',    icon: '◉',  label: 'Watch' };
+  return   { type: 'default',  chipClass: 'sig-default',  cardClass: '',              icon: '·',  label: null };
+}
+
 function renderInsights() {
   const feed = document.getElementById('insights-feed');
   const strategyStrip = renderStrategyStrip();
@@ -3152,13 +3210,31 @@ function renderInsights() {
     return;
   }
 
-  feed.innerHTML = strategyStrip + qrCard + insightSections.map((section, idx) => {
-    const isStrategy = section.title.toLowerCase().includes('strategic alignment');
-    const collapsed = idx > 0 ? 'collapsed' : '';
-    const cardClass = isStrategy ? 'insight-card strategy-card' : `insight-card ${collapsed}`;
-    const badgeHtml = isStrategy ? '<span class="strategy-badge-inline">Strategy</span>' : '';
+  // Classify all sections
+  const classified = insightSections.map((section, idx) => ({
+    ...section, idx, ...classifyInsight(section.title)
+  }));
 
-    const bodyHtml = section.items.map(item => {
+  // Signal bar — ordered: strategy first, then wins, watches, risks, defaults
+  const ORDER = ['strategy','win','watch','risk','default'];
+  const sorted = [...classified].sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
+
+  const signalBar = `<div class="signal-bar">
+    <span class="signal-bar-label">Signals</span>
+    ${sorted.map(s => `
+      <button class="signal-chip ${s.chipClass}" onclick="jumpToInsight(${s.idx})" title="${escHtml(s.title)}">
+        <span>${s.icon}</span>
+        <span>${escHtml(s.title.length > 32 ? s.title.slice(0, 30) + '…' : s.title)}</span>
+      </button>`).join('')}
+  </div>`;
+
+  const cards = classified.map((s) => {
+    const isFirst = s.idx === 0;
+    const collapsed = !isFirst ? 'collapsed' : '';
+    const cardClass = `insight-card ${s.cardClass} ${collapsed}`.trim();
+    const badgeHtml = s.label ? `<span class="strategy-badge-inline" style="${s.type==='win'?'color:#0E7490;background:#CFFAFE;border-color:#A5F3FC':s.type==='risk'?'color:#991B1B;background:#FEE2E2;border-color:#FECACA':s.type==='watch'?'color:#854D0E;background:#FEF9C3;border-color:#FDE047':''}">${s.label}</span>` : '';
+
+    const bodyHtml = s.items.map(item => {
       if (item.type === 'h2') return `<h2>${item.html}</h2>`;
       if (item.type === 'h3') return `<h3>${item.html}</h3>`;
       if (item.type === 'p') return `<p>${item.html}</p>`;
@@ -3170,15 +3246,24 @@ function renderInsights() {
       return '';
     }).join('');
 
-    return `<div class="${cardClass}" id="insight-${idx}">
-      <button class="insight-toggle" onclick="toggleInsight(${idx})" aria-expanded="${!isStrategy && idx === 0}">
+    return `<div class="${cardClass}" id="insight-${s.idx}">
+      <button class="insight-toggle" onclick="toggleInsight(${s.idx})" aria-expanded="${isFirst}">
         ${badgeHtml}
-        <span class="insight-toggle-title">${escHtml(section.title)}</span>
+        <span class="insight-toggle-title">${escHtml(s.title)}</span>
         <span class="insight-toggle-caret">▼</span>
       </button>
       <div class="insight-body">${bodyHtml}</div>
     </div>`;
   }).join('');
+
+  feed.innerHTML = strategyStrip + signalBar + qrCard + cards;
+}
+
+function jumpToInsight(idx) {
+  const card = document.getElementById(`insight-${idx}`);
+  if (!card) return;
+  card.classList.remove('collapsed');
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function toggleInsight(idx) {
