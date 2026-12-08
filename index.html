@@ -1669,6 +1669,7 @@ const GEO_PLATFORMS = [
 ];
 
 let activGeoPlatform = null;
+let selectedGeoCountry = null;
 
 function renderAnnualSection() {
   const el = document.getElementById('annual-content');
@@ -1726,6 +1727,10 @@ function renderAnnualSection() {
   const platforms = PLATFORM_ORDER.filter(p =>
     allRecords.some(r => r.platform === p)
   );
+
+  const ANNUAL_NOTES = {
+    'Flodesk Newsletter': { '2026': 'Inactive subscribers removed in 2026, reducing total count.' },
+  };
 
   // Build year-over-year sparkline bars (for the primary metric)
   function sparkBars(platform, metric) {
@@ -1858,6 +1863,20 @@ function renderAnnualSection() {
       </div>`;
     }
 
+    // platform-level notes (e.g. one-off events affecting the numbers)
+    const platformNotes = ANNUAL_NOTES[platform] || {};
+    const noteEntries = Object.entries(platformNotes);
+    if (noteEntries.length) {
+      html += `<div style="margin-top:10px;padding-top:10px;border-top:1px solid #334155;">`;
+      for (const [yr, note] of noteEntries) {
+        html += `<div style="display:flex;gap:6px;align-items:flex-start;font-size:11px;color:#94A3B8;line-height:1.4;">
+          <span style="color:#F59E0B;flex-shrink:0;">ℹ ${yr}:</span>
+          <span>${note}</span>
+        </div>`;
+      }
+      html += `</div>`;
+    }
+
     html += `</div></div>`;
   }
 
@@ -1901,17 +1920,29 @@ function renderGeoSection() {
       opacity:${hasData ? '1' : '0.45'};transition:all .15s;">${p.label}</button>`;
   }).join('');
 
+  // Auto-select first country if none selected or selected country not in this platform's data
+  if (!selectedGeoCountry || !platformRecs.find(r => r.country === selectedGeoCountry)) {
+    selectedGeoCountry = platformRecs[0]?.country || null;
+  }
+
+  const barColor = activPlatform?.color || '#2563EB';
+
   const countryRows = platformRecs.length ? platformRecs.map((r, i) => {
     const flag = GEO_FLAGS[r.country] || '🌐';
     const pct  = (r.value / maxVal) * 100;
     const label = isPercent ? `${r.value.toFixed(1)}%` : r.value.toLocaleString('nl-NL');
-    const barColor = activPlatform?.color || '#2563EB';
+    const isSelected = r.country === selectedGeoCountry;
     return `
-      <div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #F1F5F9;">
+      <div onclick="selectedGeoCountry=${JSON.stringify(r.country)};renderGeoSection()" style="
+        display:flex;align-items:center;gap:14px;padding:12px;border-radius:8px;cursor:pointer;
+        margin-bottom:2px;
+        background:${isSelected ? barColor + '12' : 'transparent'};
+        border:1.5px solid ${isSelected ? barColor + '55' : 'transparent'};
+        transition:background .15s;">
         <div style="width:28px;text-align:center;font-size:18px;line-height:1;">${flag}</div>
         <div style="flex:1;min-width:0;">
           <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
-            <span style="font-size:14px;font-weight:600;color:#1E293B;">${escHtml(r.country)}</span>
+            <span style="font-size:14px;font-weight:${isSelected ? '700' : '600'};color:#1E293B;">${escHtml(r.country)}</span>
             <span style="font-size:14px;font-weight:700;color:${barColor};margin-left:12px;white-space:nowrap;">${label}</span>
           </div>
           <div style="height:6px;background:#F1F5F9;border-radius:3px;overflow:hidden;">
@@ -1925,6 +1956,98 @@ function renderGeoSection() {
       <div style="font-size:15px;font-weight:600;color:#64748B;margin-bottom:6px;">No geography data yet for ${activPlatform?.label || ''}</div>
       <div style="font-size:13px;color:#94A3B8;">Add ${quarter} ${year} data in the <em>Quarterly Audience Geography</em> Notion database to see it here.</div>
     </div>`;
+
+  // ── Country trend panel (right side) ──
+  const trendCountry = selectedGeoCountry;
+  const trendFlag = trendCountry ? (GEO_FLAGS[trendCountry] || '🌐') : '';
+  const QUARTER_ORDER = ['Q1','Q2','Q3','Q4'];
+
+  // All quarters that have any geo data for this platform, sorted chronologically
+  const allGeoQuarters = [...new Set(
+    geoRecords.filter(r => r.platform === activGeoPlatform).map(r => `${r.year} ${r.quarter}`)
+  )].sort((a, b) => {
+    const [ay, aq] = a.split(' '); const [by, bq] = b.split(' ');
+    return ay !== by ? ay.localeCompare(by) : QUARTER_ORDER.indexOf(aq) - QUARTER_ORDER.indexOf(bq);
+  });
+
+  let trendPanel = '';
+  if (!trendCountry) {
+    trendPanel = `<div style="color:#94A3B8;font-size:13px;padding:24px 0;">Select a country on the left to see its trend.</div>`;
+  } else {
+    const trendPoints = allGeoQuarters.map(qstr => {
+      const [y, q] = qstr.split(' ');
+      const rec = geoRecords.find(r => r.platform === activGeoPlatform && r.country === trendCountry && r.year === y && r.quarter === q);
+      return { qstr, y, q, rec };
+    });
+
+    const hasAnyData = trendPoints.some(p => p.rec);
+
+    if (!hasAnyData) {
+      trendPanel = `<div style="color:#94A3B8;font-size:13px;padding:24px 0;">${trendFlag} ${escHtml(trendCountry)} has no data across any recorded quarter for ${activPlatform?.label || 'this platform'}.</div>`;
+    } else {
+      const vals = trendPoints.map(p => p.rec?.value ?? null);
+      const maxTrend = Math.max(...vals.filter(v => v !== null), 1);
+      const ranks = trendPoints.map(p => p.rec?.rank ?? null);
+      const isP = trendPoints.find(p => p.rec)?.rec?.unit === '% of audience';
+
+      // Sparkline bars
+      const barW = 36;
+      const gap = 12;
+      const chartH = 80;
+      const totalW = trendPoints.length * (barW + gap) - gap;
+
+      const bars = trendPoints.map((p, i) => {
+        const v = p.rec?.value ?? null;
+        const h = v !== null ? Math.max(4, Math.round((v / maxTrend) * chartH)) : 0;
+        const isCurrentQ = p.qstr === selected;
+        const lbl = isP ? `${v?.toFixed(1)}%` : (v !== null ? v.toLocaleString('nl-NL') : '—');
+        const x = i * (barW + gap);
+        return `<g>
+          <rect x="${x}" y="${chartH - h}" width="${barW}" height="${h}"
+            rx="4" fill="${isCurrentQ ? barColor : barColor + '55'}" />
+          ${v === null ? `<text x="${x + barW/2}" y="${chartH - 6}" text-anchor="middle" font-size="10" fill="#94A3B8">—</text>` : ''}
+          <text x="${x + barW/2}" y="${chartH + 14}" text-anchor="middle" font-size="9" fill="${isCurrentQ ? '#1E293B' : '#94A3B8'}" font-weight="${isCurrentQ ? '700' : '400'}">${p.q}</text>
+          <text x="${x + barW/2}" y="${chartH + 25}" text-anchor="middle" font-size="8" fill="#CBD5E1">${p.y}</text>
+          ${v !== null ? `<title>${p.qstr}: ${lbl}</title>` : ''}
+        </g>`;
+      }).join('');
+
+      // Rank change summary
+      const rankSummary = (() => {
+        const withRank = trendPoints.filter(p => p.rec?.rank != null);
+        if (withRank.length < 2) return '';
+        const first = withRank[0]; const last = withRank[withRank.length - 1];
+        const delta = first.rec.rank - last.rec.rank; // positive = moved up
+        if (delta === 0) return `<span style="color:#94A3B8;">Rank unchanged at #${last.rec.rank}</span>`;
+        const up = delta > 0;
+        return `<span style="color:${up ? '#16A34A' : '#DC2626'};">Rank ${up ? '▲' : '▼'} ${up ? 'up' : 'down'} ${Math.abs(delta)} from #${first.rec.rank} → #${last.rec.rank}</span>`;
+      })();
+
+      // Value change summary
+      const valSummary = (() => {
+        const withVal = trendPoints.filter(p => p.rec?.value != null);
+        if (withVal.length < 2) return '';
+        const first = withVal[0]; const last = withVal[withVal.length - 1];
+        const delta = last.rec.value - first.rec.value;
+        const pct = Math.round((delta / first.rec.value) * 100);
+        const up = delta >= 0;
+        const lbl = isP ? `${Math.abs(delta).toFixed(1)}pp` : Math.abs(delta).toLocaleString('nl-NL');
+        return `<span style="color:${up ? '#16A34A' : '#DC2626'};">${up ? '▲' : '▼'} ${lbl} (${up ? '+' : ''}${pct}%) since ${first.qstr}</span>`;
+      })();
+
+      trendPanel = `
+        <div style="margin-bottom:16px;">
+          <div style="font-size:18px;margin-bottom:4px;">${trendFlag} <span style="font-size:15px;font-weight:700;color:#1E293B;">${escHtml(trendCountry)}</span></div>
+          <div style="font-size:12px;color:#64748B;">${activPlatform?.label || ''} · all recorded quarters</div>
+        </div>
+        <svg viewBox="0 0 ${totalW} ${chartH + 30}" style="width:100%;overflow:visible;margin-bottom:16px;">${bars}</svg>
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+          ${valSummary ? `<div>${valSummary}</div>` : ''}
+          ${rankSummary ? `<div>${rankSummary}</div>` : ''}
+          ${!valSummary && !rankSummary ? `<div style="color:#94A3B8;">Only one quarter of data recorded so far.</div>` : ''}
+        </div>`;
+    }
+  }
 
   el.innerHTML = `
     <div style="margin-bottom:28px;">
@@ -1944,21 +2067,9 @@ function renderGeoSection() {
         </div>
       </div>
       <div>
-        <div style="background:linear-gradient(135deg,#0F172A 0%,#1E3A5F 50%,#0F172A 100%);border-radius:14px;padding:28px;min-height:300px;position:relative;overflow:hidden;">
-          <div style="position:absolute;inset:0;opacity:0.07;background-image:radial-gradient(circle at 20% 50%,white 1px,transparent 1px),radial-gradient(circle at 80% 20%,white 1px,transparent 1px),radial-gradient(circle at 60% 80%,white 1px,transparent 1px);background-size:40px 40px,60px 60px,30px 30px;"></div>
-          <div style="position:relative;">
-            <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#94A3B8;text-transform:uppercase;margin-bottom:16px;">Reach snapshot</div>
-            ${platformRecs.length ? platformRecs.map((r, i) => {
-              const flag = GEO_FLAGS[r.country] || '🌐';
-              const label = isPercent ? `${r.value.toFixed(1)}%` : r.value.toLocaleString('nl-NL');
-              const opacity = Math.max(0.35, 1 - i * 0.15);
-              return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;opacity:${opacity};">
-                <span style="font-size:20px;">${flag}</span>
-                <span style="font-size:13px;color:white;font-weight:500;flex:1;">${escHtml(r.country)}</span>
-                <span style="font-size:13px;color:#60A5FA;font-weight:700;">${label}</span>
-              </div>`;
-            }).join('') : `<div style="color:#475569;font-size:13px;margin-top:16px;">No data for this quarter yet.</div>`}
-          </div>
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:24px;min-height:260px;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#94A3B8;text-transform:uppercase;margin-bottom:16px;">Country trend</div>
+          ${trendPanel}
         </div>
         ${platformsWithData.length > 0 ? `
         <div style="margin-top:20px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:18px;">
