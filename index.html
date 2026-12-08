@@ -3145,6 +3145,8 @@ function renderStrategyStrip() {
     { platform: 'Website – nfpconnects.com',   metric: 'Unique Visitors', fallbackTarget: 35000, label: 'NFPConnects Visitors',      color: '#7C3AED' },
   ];
 
+  const currentYear = getSelectedQuarter().split(' ')[0];
+
   const goals = GOALS.map(g => {
     const recs = allRecords
       .filter(r => r.platform === g.platform && r.metric === g.metric && !r.publication)
@@ -3153,10 +3155,20 @@ function renderStrategyStrip() {
         return b.quarter.localeCompare(a.quarter);
       });
 
-    const latest   = recs[0];
+    const latest    = recs[0];
     const targetRec = recs.find(r => r.target != null);
-    const target   = targetRec?.target ?? g.fallbackTarget;
-    const current  = latest?.result ?? null;
+    const target    = targetRec?.target ?? g.fallbackTarget;
+    const isFlow    = FLOW_METRICS.has(g.metric);
+
+    // For flow metrics sum all quarters in the current year; for snapshots use latest
+    let current = null;
+    if (isFlow) {
+      const yearRecs = recs.filter(r => r.year === currentYear);
+      if (yearRecs.length) current = yearRecs.reduce((s, r) => s + (r.result || 0), 0);
+    } else {
+      current = latest?.result ?? null;
+    }
+
     const pct      = current !== null ? Math.min(100, Math.round(current / target * 100)) : null;
     const exceeded = current !== null && current >= target;
     const barColor = exceeded ? '#16A34A' : (pct >= 80 ? g.color : (pct >= 50 ? '#F59E0B' : '#94A3B8'));
@@ -3173,7 +3185,7 @@ function renderStrategyStrip() {
       </div>
       <div class="strategy-goal-values">
         <strong>${current !== null ? fmt(current, g.metric) : '—'}</strong>
-        <span>/ ${fmt(target, g.metric)} target${latest ? ` · ${latest.year} ${latest.quarter}` : ''}</span>
+        <span>/ ${fmt(target, g.metric)} target${isFlow ? ` · ${currentYear} YTD` : (latest ? ` · ${latest.year} ${latest.quarter}` : '')}</span>
       </div>
     </div>`;
   }).join('');
