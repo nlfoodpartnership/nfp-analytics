@@ -3002,7 +3002,7 @@ function renderPublicationsSection() {
 
   if (allPubRecs.length === 0) { section.style.display = 'none'; return; }
 
-  // This quarter's records
+  // This quarter's records (may be empty — that's fine, we still show all-time data)
   const quarterRecs = allPubRecs.filter(r => r.year === year && r.quarter === quarter);
 
   // All unique publication names across all time
