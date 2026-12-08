@@ -2997,29 +2997,67 @@ function renderPublicationsSection() {
 
   if (!showPubs) { section.style.display = 'none'; return; }
 
-  // Gather per-publication records for this quarter
-  const pubRecs = allRecords.filter(r =>
-    r.platform === 'Issuu' && r.publication &&
-    r.year === year && r.quarter === quarter
-  );
+  // All Issuu per-publication records across all time
+  const allPubRecs = allRecords.filter(r => r.platform === 'Issuu' && r.publication);
 
-  if (pubRecs.length === 0) { section.style.display = 'none'; return; }
+  if (allPubRecs.length === 0) { section.style.display = 'none'; return; }
 
-  // Group by publication → { uniqueVisitors, impressions, notes }
-  const byPub = {};
-  for (const r of pubRecs) {
-    if (!byPub[r.publication]) byPub[r.publication] = { name: r.publication, uniqueVisitors: null, impressions: null, notes: r.notes };
-    if (r.metric === 'Unique Visitors') byPub[r.publication].uniqueVisitors = r.result;
-    if (r.metric === 'Impressions') byPub[r.publication].impressions = r.result;
-  }
+  // This quarter's records
+  const quarterRecs = allPubRecs.filter(r => r.year === year && r.quarter === quarter);
 
-  const pubs = Object.values(byPub).sort((a, b) => (b.uniqueVisitors || 0) - (a.uniqueVisitors || 0));
+  // All unique publication names across all time
+  const allPubNames = [...new Set(allPubRecs.map(r => r.publication))];
+
+  // Build per-publication stats: this quarter + all-time totals
+  const byPub = allPubNames.map(name => {
+    const qRecs = quarterRecs.filter(r => r.publication === name);
+    const allRecs = allPubRecs.filter(r => r.publication === name);
+
+    const qVisitors    = qRecs.find(r => r.metric === 'Unique Visitors')?.result ?? null;
+    const qImpressions = qRecs.find(r => r.metric === 'Impressions')?.result ?? null;
+
+    const totalVisitors    = allRecs.filter(r => r.metric === 'Unique Visitors').reduce((s, r) => s + (r.result || 0), 0) || null;
+    const totalImpressions = allRecs.filter(r => r.metric === 'Impressions').reduce((s, r) => s + (r.result || 0), 0) || null;
+
+    // Quarters this publication has appeared in
+    const quarters = [...new Set(allRecs.map(r => `${r.year} ${r.quarter}`))].sort();
+    const firstSeen = quarters[0] || null;
+    const thisQuarter = qRecs.length > 0;
+
+    return { name, qVisitors, qImpressions, totalVisitors, totalImpressions, firstSeen, thisQuarter, quarters };
+  });
+
+  // Sort: publications active this quarter first (by reads), then inactive sorted by all-time reads
+  const active   = byPub.filter(p => p.thisQuarter).sort((a, b) => (b.qVisitors || 0) - (a.qVisitors || 0));
+  const inactive = byPub.filter(p => !p.thisQuarter).sort((a, b) => (b.totalVisitors || 0) - (a.totalVisitors || 0));
+  const pubs = [...active, ...inactive];
+
+  const showYtd = quarter !== 'Q1';
+  const ytdQs = ytdQuarters(year, quarter);
+
+  const pubRow = (p, i) => {
+    const ytdV = showYtd ? allPubRecs.filter(r => r.publication === p.name && r.metric === 'Unique Visitors' && ytdQs.includes(`${r.year} ${r.quarter}`)).reduce((s,r) => s + (r.result||0), 0) : null;
+    const dim = !p.thisQuarter ? 'opacity:0.5;' : '';
+    return `<tr style="${dim}">
+      <td><span class="rank-badge ${i < 3 && p.thisQuarter ? 'top' : ''}">${p.thisQuarter ? i + 1 : '—'}</span></td>
+      <td>
+        <div class="post-name" title="${escHtml(p.name)}">${escHtml(p.name)}</div>
+        <div style="font-size:11px;color:#94A3B8;margin-top:2px;">
+          ${p.firstSeen ? `Since ${p.firstSeen}` : ''} · ${p.quarters.length} quarter${p.quarters.length !== 1 ? 's' : ''} recorded
+        </div>
+      </td>
+      <td class="right">${p.qVisitors != null ? p.qVisitors.toLocaleString('nl-NL') : '—'}</td>
+      <td class="right">${p.qImpressions != null ? p.qImpressions.toLocaleString('nl-NL') : '—'}</td>
+      ${showYtd ? `<td class="right" style="color:#94A3B8;">${ytdV ? ytdV.toLocaleString('nl-NL') : '—'}</td>` : ''}
+      <td class="right" style="color:#F26522;font-weight:600;">${p.totalVisitors != null ? p.totalVisitors.toLocaleString('nl-NL') : '—'}</td>
+    </tr>`;
+  };
 
   el.innerHTML = `
     <div class="content-block-header">
       <div class="platform-dot" style="background:#F26522"></div>
       <span class="content-block-title">Issuu — Publications</span>
-      <span class="content-count">${pubs.length} publication${pubs.length > 1 ? 's' : ''} this quarter</span>
+      <span class="content-count">${active.length} active · ${inactive.length} archived this quarter</span>
     </div>
     <div class="content-table-wrap">
       <table class="content-table">
@@ -3027,19 +3065,18 @@ function renderPublicationsSection() {
           <tr>
             <th style="width:32px">#</th>
             <th>Publication</th>
-            <th class="right">Reads</th>
-            <th class="right">Impressions</th>
+            <th class="right">${quarter} Reads</th>
+            <th class="right">${quarter} Impressions</th>
+            ${showYtd ? `<th class="right">YTD ${year} Reads</th>` : ''}
+            <th class="right">All-time Reads</th>
           </tr>
         </thead>
         <tbody>
-          ${pubs.map((p, i) => `
-            <tr>
-              <td><span class="rank-badge ${i < 3 ? 'top' : ''}">${i + 1}</span></td>
-              <td><div class="post-name" title="${p.name}">${p.name}</div></td>
-              <td class="right">${p.uniqueVisitors != null ? p.uniqueVisitors.toLocaleString('nl-NL') : '—'}</td>
-              <td class="right">${p.impressions != null ? p.impressions.toLocaleString('nl-NL') : '—'}</td>
-            </tr>
-          `).join('')}
+          ${active.map((p, i) => pubRow(p, i)).join('')}
+          ${inactive.length ? `
+            <tr><td colspan="${showYtd ? 6 : 5}" style="padding:12px 8px 4px;font-size:11px;font-weight:700;color:#94A3B8;text-transform:uppercase;letter-spacing:.06em;">Not seen this quarter</td></tr>
+            ${inactive.map((p, i) => pubRow(p, i)).join('')}
+          ` : ''}
         </tbody>
       </table>
     </div>`;
