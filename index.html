@@ -1179,6 +1179,7 @@ async function loadContentData() {
     if (!data.configured || data.error) return;
     contentRecords = data.records || [];
     renderContentSection();
+    if (activeCategory === 'partnerships') renderPartnershipsSection();
   } catch {}
 }
 
@@ -3331,9 +3332,9 @@ function renderPartnershipsSection() {
 
   if (!yr2026.length) {
     el.innerHTML = `<div style="text-align:center;padding:80px 24px;color:#94A3B8;">
-      <div style="font-size:48px;margin-bottom:16px;">🤝</div>
-      <div style="font-size:18px;font-weight:700;color:#CBD5E1;margin-bottom:8px;">Content data not loaded yet</div>
-      <div style="font-size:14px;">Please wait a moment and try again.</div>
+      <div style="font-size:32px;margin-bottom:16px;animation:spin 1.2s linear infinite;display:inline-block;">⟳</div>
+      <div style="font-size:16px;font-weight:600;color:#CBD5E1;margin-bottom:8px;">Loading content data…</div>
+      <div style="font-size:13px;">Partnership data will appear automatically once loaded.</div>
     </div>`;
     return;
   }
