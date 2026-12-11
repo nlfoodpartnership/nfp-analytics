@@ -2020,9 +2020,9 @@ function renderAnnualSection() {
     for (const r of yr2026Issuu) {
       const key = r.publication;
       if (!map[key]) map[key] = { name: key, _views: 0 };
-      if (r.metric === 'Unique Visitors') map[key]._views += (r.result || 0);
+      if (r.metric === 'Unique Visitors' || r.metric === 'Downloads') map[key]._views += (r.result || 0);
     }
-    return Object.values(map).sort((a, b) => b._views - a._views);
+    return Object.values(map).filter(p => p._views > 0).sort((a, b) => b._views - a._views);
   })();
 
   // QR codes — aggregate scans across quarters
@@ -2062,7 +2062,7 @@ function renderAnnualSection() {
         ${bestSection('Website Pages', '🌐', '#10B981', nlfpPages, 'name', '_views', 'Page Views', 'url')}
         ${bestSection('NFPConnects Pages', '🔗', '#8B5CF6', nfpPages, 'name', '_views', 'Page Views', 'url')}
         ${bestSection('Newsletter Issues', '📧', '#F59E0B', nlIssues, 'name', '_views', 'Delivered', 'url')}
-        ${bestSection('Issuu Publications', '📄', '#F26522', issuuPubs, 'name', '_views', 'Unique Readers', null)}
+        ${bestSection('Issuu Publications', '📄', '#F26522', issuuPubs, 'name', '_views', 'Reads + Downloads', null)}
         ${bestSection('QR Codes', '📱', '#06B6D4', qrAgg, 'name', '_views', 'Total Scans', 'url')}
         ${bestSection('Downloads', '⬇️', '#64748B', dlAgg, 'name', '_views', 'Downloads', null)}
       </div>
