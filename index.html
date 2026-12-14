@@ -3289,53 +3289,30 @@ function renderPartnershipsSection() {
 
   const YEAR = '2026';
 
-  // Official partnership list (excluding NEADAP, FORQLAB, UN Stocktaking)
-  // Keywords matched case-insensitively against content title + URL
+  // Official partnership list — notionName must match the Notion "Partnership" select value exactly
   const PARTNERSHIPS = [
-    { name: 'E-course on Food Systems 2026', color: '#8B5CF6', icon: '🎓',
-      keywords: ['e-course on food system', 'food systems e-course', 'food system transformation', 'food systems blog series', 'food systems in practice', 'plenary module', 'wser', 'e-course 2026', 'e-course-food-systems', 'alumni magazine', 'alumni networking', 'e-course alumni', 'food systems e-course 2026', 'ecourse'] },
-    { name: 'Food System Finance', color: '#10B981', icon: '💰',
-      keywords: ['food system finance', 'food systems finance', 'finas2026', 'finas 2026', 'finance e-course', 'cohort of the food systems finance'] },
-    { name: 'NL-CGIAR Strategic Partnership', color: '#3B82F6', icon: '🔬',
-      keywords: ['nl-cgiar', 'cgiar strategic', 'nl cgiar'] },
-    { name: 'Biodiversity & Food Systems Partnership', color: '#16A34A', icon: '🌿',
-      keywords: ['biodiversity'] },
-    { name: 'Engagement in Dutch food policy', color: '#F59E0B', icon: '🏛️',
-      keywords: ['dutch food policy', 'engagement in dutch food', 'dutch policy'] },
-    { name: 'Salinity Country Partnerships Initiative', color: '#06B6D4', icon: '🌊',
-      keywords: ['salinity'] },
-    { name: 'Global Partnership for the True Price of Food', color: '#EC4899', icon: '💲',
-      keywords: ['true price'] },
-    { name: 'Food Security and Stability', color: '#EF4444', icon: '🛡️',
-      keywords: ['food security and stability'] },
-    { name: 'Youth and Sustainable Agriculture', color: '#84CC16', icon: '🌱',
-      keywords: ['youth and sustainable agriculture', 'yepagro', 'youth-focused agri-food', 'wasafiri', 'impact hub network'] },
-    { name: 'Food Systems in Global Climate Policy', color: '#0EA5E9', icon: '🌡️',
-      keywords: ['food systems in global climate', 'global climate policy'] },
-    { name: 'Food Systems Innovation Challenge', color: '#F97316', icon: '🚀',
-      keywords: ['innovation challenge', 'dutch diamonds', 'ddp kick', 'ddp)'] },
-    { name: 'Food Losses and Waste', color: '#6B7280', icon: '♻️',
-      keywords: ['food loss', 'food losses and waste', 'food waste'] },
-    { name: 'Circular Solutions for Poultry', color: '#D97706', icon: '🐔',
-      keywords: ['circular solutions for poultry', 'poultry'] },
-    { name: 'Insects for Feed', color: '#7C3AED', icon: '🦗',
-      keywords: ['insects for feed', 'insect for feed'] },
-    { name: 'Sustainable Healthy Diets', color: '#059669', icon: '🥗',
-      keywords: ['healthy diet', 'sustainable healthy diet'] },
-    { name: 'Working with Informality', color: '#78716C', icon: '🏘️',
-      keywords: ['informality', 'working with informality', 'informal economy'] },
-    { name: 'Digital Agrifood Collective', color: '#6366F1', icon: '💻',
-      keywords: ['digital agrifood', 'agrifood collective', 'digital agri-food collective'] },
-    { name: 'Dialogues with FAO, IFAD, WFP & CGIAR', color: '#BE185D', icon: '🤝',
-      keywords: ['dialogues and partnerships with fao', 'fao, ifad', 'ifad, wfp', 'fao ifad wfp'] },
-    { name: 'Bio-Inputs for Sustainable Horticulture', color: '#65A30D', icon: '🌸',
-      keywords: ['bio-input', 'bio inputs for', 'sustainable horticulture'] },
-    { name: 'Coalition on Smallholder Farmers Digital Ecosystems', color: '#7E22CE', icon: '📱',
-      keywords: ['smallholder farmers digital', 'smallholder digital', 'coalition on smallholder'] },
-    { name: 'Dairy Food System Partnership', color: '#0369A1', icon: '🥛',
-      keywords: ['dairy food system', 'dairy fsp', 'dairy partnership', 'dairy food system partnership'] },
-    { name: 'World Food Day', color: '#DC2626', icon: '🌍',
-      keywords: ['world food day', 'pitch your partnership', 'wfd 2026', 'wfd plenary', 'world-food-day'] },
+    { name: 'E-course on Food Systems 2026',                            notionName: 'E-course on Food Systems 2026',                            color: '#8B5CF6', icon: '🎓' },
+    { name: 'Food System Finance',                                       notionName: 'Food System Finance',                                       color: '#10B981', icon: '💰' },
+    { name: 'NL-CGIAR Strategic Partnership',                            notionName: 'NL-CGIAR Strategic Partnership',                            color: '#3B82F6', icon: '🔬' },
+    { name: 'Biodiversity & Food Systems Partnership',                   notionName: 'Biodiversity & Food Systems Partnership',                   color: '#16A34A', icon: '🌿' },
+    { name: 'Engagement in Dutch food policy',                           notionName: 'Engagement in Dutch food policy',                           color: '#F59E0B', icon: '🏛️' },
+    { name: 'Salinity Country Partnerships Initiative',                  notionName: 'Salinity Country Partnerships Initiative',                  color: '#06B6D4', icon: '🌊' },
+    { name: 'Global Partnership for the True Price of Food',             notionName: 'Global Partnership for the True Price of Food',             color: '#EC4899', icon: '💲' },
+    { name: 'Food Security and Stability',                               notionName: 'Food security and stability',                               color: '#EF4444', icon: '🛡️' },
+    { name: 'Youth and Sustainable Agriculture',                         notionName: 'Youth and Sustainable Agriculture',                         color: '#84CC16', icon: '🌱' },
+    { name: 'Food Systems in Global Climate Policy',                     notionName: 'Food Systems in global climate policy',                     color: '#0EA5E9', icon: '🌡️' },
+    { name: 'Food Systems Innovation Challenge',                         notionName: 'Food Systems Innovation Challenge',                         color: '#F97316', icon: '🚀' },
+    { name: 'Food Losses and Waste',                                     notionName: 'Food Losses and Waste',                                     color: '#6B7280', icon: '♻️' },
+    { name: 'Circular Solutions for Poultry',                            notionName: 'Circular solutions for poultry',                            color: '#D97706', icon: '🐔' },
+    { name: 'Insects for Feed',                                          notionName: 'Insects for Feed',                                          color: '#7C3AED', icon: '🦗' },
+    { name: 'Sustainable Healthy Diets',                                 notionName: 'Sustainable Healthy Diets',                                 color: '#059669', icon: '🥗' },
+    { name: 'Working with Informality',                                  notionName: 'Working with Informality',                                  color: '#78716C', icon: '🏘️' },
+    { name: 'Digital Agrifood Collective',                               notionName: 'Digital Agrifood Collective',                               color: '#6366F1', icon: '💻' },
+    { name: 'Dialogues with FAO, IFAD, WFP & CGIAR',                    notionName: 'Dialogues and Partnerships with FAO/IFAD/WFP and CGIAR',    color: '#BE185D', icon: '🤝' },
+    { name: 'Bio-Inputs for Sustainable Horticulture',                   notionName: 'Bio-Inputs for Sustainable Horticulture',                   color: '#65A30D', icon: '🌸' },
+    { name: 'Coalition on Smallholder Farmers Digital Ecosystems',       notionName: 'Coalition on smallholder farmers digital ecosystems',       color: '#7E22CE', icon: '📱' },
+    { name: 'Dairy Food System Partnership',                             notionName: 'Dairy Food System Partnership',                             color: '#0369A1', icon: '🥛' },
+    { name: 'World Food Day',                                            notionName: 'World Food Day',                                            color: '#DC2626', icon: '🌍' },
   ];
 
   const yr2026 = contentRecords.filter(r => r.year === YEAR);
@@ -3349,11 +3326,6 @@ function renderPartnershipsSection() {
     return;
   }
 
-  function matches(record, keywords) {
-    const hay = ((record.name || '') + ' ' + (record.url || '')).toLowerCase();
-    return keywords.some(kw => hay.includes(kw.toLowerCase()));
-  }
-
   const PCOLOR = {
     'LinkedIn': '#0A66C2', 'nfpconnects.com': '#8B5CF6', 'nlfoodpartnership.com': '#10B981',
     'Facebook': '#1877F2', 'Instagram': '#E1306C', 'Email newsletter': '#F59E0B', 'YouTube': '#EF4444'
@@ -3364,7 +3336,7 @@ function renderPartnershipsSection() {
   };
 
   const results = PARTNERSHIPS.map(p => {
-    const matched = yr2026.filter(r => matches(r, p.keywords));
+    const matched = yr2026.filter(r => r.partnership === p.notionName);
     if (!matched.length) return null;
 
     const totalReach    = matched.reduce((s, r) => s + (r.pageViews || 0), 0);
@@ -3640,7 +3612,7 @@ function renderPartnershipsSection() {
       ${cardHtml}
     </div>
     <div style="margin-top:16px;font-size:11px;color:#334155;padding:8px 12px;background:#0F172A;border-radius:8px;display:inline-block;">
-      Reach = sum of impressions (social) + page views (web/community) for content matched to each partnership by title keywords.
+      Reach = sum of impressions (social) + page views (web/community) for content tagged to each partnership in Notion.
     </div>`;
 }
 

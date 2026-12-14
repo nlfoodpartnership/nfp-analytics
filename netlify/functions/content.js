@@ -51,6 +51,7 @@ exports.handler = async (event) => {
           ctr: p['CTR (%)']?.number ?? null,
           url: p.URL?.url || null,
           notes: p.Notes?.rich_text?.[0]?.plain_text || '',
+          partnership: p.Partnership?.select?.name || '',
         });
       }
 
