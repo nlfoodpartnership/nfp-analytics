@@ -1145,7 +1145,7 @@ async function loadData() {
     }
     allRecords = data.records || [];
     populateQuarterSelector();
-    renderDashboard();
+    if (!SPECIAL_SECTIONS.includes(activeCategory)) renderDashboard();
     populateTrendSelectors();
     renderTrend();
     document.getElementById('trend-section').style.display = 'block';
@@ -1206,7 +1206,7 @@ async function loadDownloadsData() {
     if (!data.configured || data.error) return;
     downloadsRecords = data.records || [];
     renderDownloadsSection();
-    renderDashboard(); // refresh compact card in All tab
+    if (!SPECIAL_SECTIONS.includes(activeCategory)) renderDashboard(); // refresh compact card in All tab
   } catch {}
 }
 
@@ -2714,6 +2714,7 @@ function onQuarterChange() {
   if (activeCategory === 'downloads') { renderDownloadsSection(); return; }
   if (activeCategory === 'video') { renderVideoSection(); return; }
   if (activeCategory === 'geo') { renderGeoSection(); return; }
+  if (activeCategory === 'partnerships') { renderPartnershipsSection(); return; }
   renderDashboard();
   renderContentSection();
   renderPublicationsSection();
