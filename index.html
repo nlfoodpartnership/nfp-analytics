@@ -4077,5 +4077,53 @@ document.addEventListener('keydown', e => {
   <div id="ask-feedback" class="ask-feedback"></div>
 </div>
 
+<!-- ── Dashboard footer ──────────────────────────────────────────────────── -->
+<footer style="margin-top:48px;border-top:1px solid #1E293B;padding:32px 24px 40px;max-width:1280px;margin-left:auto;margin-right:auto;">
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:28px 40px;margin-bottom:28px;">
+
+    <div>
+      <div style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;">📊 Data sources</div>
+      <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;">
+        <li style="font-size:12.5px;color:#64748B;"><span style="color:#94A3B8;font-weight:600;">Quarterly Platform Stats</span> — platform-level totals (followers, reach, impressions) entered manually each quarter per platform.</li>
+        <li style="font-size:12.5px;color:#64748B;"><span style="color:#94A3B8;font-weight:600;">NFP Content Performance</span> — individual posts, pages and newsletter issues that exceeded 100 views in a given quarter. One row per content item per quarter.</li>
+        <li style="font-size:12.5px;color:#64748B;"><span style="color:#94A3B8;font-weight:600;">QR Codes &amp; Downloads</span> — scan and download counts tracked separately per item.</li>
+      </ul>
+    </div>
+
+    <div>
+      <div style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;">🔢 How metrics are defined</div>
+      <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;">
+        <li style="font-size:12.5px;color:#64748B;"><span style="color:#94A3B8;font-weight:600;">Reach / Impressions</span> — LinkedIn &amp; Facebook; for website and NFPConnects, this column shows Page Views.</li>
+        <li style="font-size:12.5px;color:#64748B;"><span style="color:#94A3B8;font-weight:600;">Unique Visitors</span> — website and community pages (Matomo). Not available for social platforms.</li>
+        <li style="font-size:12.5px;color:#64748B;"><span style="color:#94A3B8;font-weight:600;">Engagements</span> — sum of likes/reactions, comments, and shares on social posts.</li>
+        <li style="font-size:12.5px;color:#64748B;"><span style="color:#94A3B8;font-weight:600;">Issuu</span> — Unique Visitors + Downloads combined as "Reads + Downloads".</li>
+      </ul>
+    </div>
+
+    <div>
+      <div style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;">🤝 Partnerships tab</div>
+      <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;">
+        <li style="font-size:12.5px;color:#64748B;">Content is linked to a partnership via the <span style="color:#94A3B8;font-weight:600;">Partnership</span> field in the NFP Content Performance database in Notion.</li>
+        <li style="font-size:12.5px;color:#64748B;">Only content tagged with a partnership appears here. Items left untagged or tagged <em>General NFP</em> are excluded.</li>
+        <li style="font-size:12.5px;color:#64748B;">Totals reflect all quarters of the year, not just the selected quarter.</li>
+      </ul>
+    </div>
+
+    <div>
+      <div style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;">🗓️ Data entry &amp; updates</div>
+      <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;">
+        <li style="font-size:12.5px;color:#64748B;">Platform-level stats are updated quarterly after each reporting period closes.</li>
+        <li style="font-size:12.5px;color:#64748B;">Individual content items are added on a rolling basis throughout the quarter for items crossing the 100-view threshold.</li>
+        <li style="font-size:12.5px;color:#64748B;">Sources: nfpconnects.com (Matomo), nlfoodpartnership.com (Matomo), LinkedIn, Facebook, Instagram, Issuu, Mailchimp.</li>
+      </ul>
+    </div>
+
+  </div>
+  <div style="border-top:1px solid #1E293B;padding-top:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+    <span style="font-size:11px;color:#334155;">NFP Analytics Dashboard · Netherlands Food Partnership Communications</span>
+    <span style="font-size:11px;color:#334155;">Data managed in <a href="https://notion.so" target="_blank" rel="noopener noreferrer" style="color:#475569;text-decoration:none;">Notion</a> · Questions? Ask in the Slack panel above.</span>
+  </div>
+</footer>
+
 </body>
 </html>
