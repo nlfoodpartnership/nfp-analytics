@@ -3487,15 +3487,17 @@ function renderPartnershipsSection() {
       }).join('');
 
       el.innerHTML = `
-        <div style="margin-bottom:20px;display:flex;align-items:center;gap:14px;">
-          <button onclick="selectPartnership(null)" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#1E293B;border:1px solid #334155;border-radius:8px;color:#94A3B8;font-size:13px;cursor:pointer;transition:color .15s;" onmouseover="this.style.color='#F1F5F9'" onmouseout="this.style.color='#94A3B8'">
+        <div style="margin-bottom:4px;">
+          <button onclick="selectPartnership(null)" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#1E293B;border:1px solid #334155;border-radius:8px;color:#94A3B8;font-size:13px;cursor:pointer;transition:color .15s;margin-bottom:16px;" onmouseover="this.style.color='#F1F5F9'" onmouseout="this.style.color='#94A3B8'">
             ← All partnerships
           </button>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:22px;">${p.icon}</span>
+        </div>
+        <div style="margin-bottom:24px;padding:20px 24px;background:#1E293B;border:1px solid #334155;border-top:4px solid ${p.color};border-radius:12px;display:flex;align-items:center;gap:14px;">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <span style="font-size:36px;line-height:1;">${p.icon}</span>
             <div>
-              <div style="font-size:18px;font-weight:700;color:#F1F5F9;line-height:1.2;">${escHtml(p.name)}</div>
-              <div style="font-size:12px;color:#64748B;">${YEAR} · ${p.count} content item${p.count!==1?'s':''}</div>
+              <div style="font-size:28px;font-weight:800;color:#F1F5F9;line-height:1.2;letter-spacing:-.01em;">${escHtml(p.name)}</div>
+              <div style="font-size:13px;color:#64748B;margin-top:4px;">${YEAR} · ${p.count} content item${p.count!==1?'s':''}</div>
             </div>
           </div>
         </div>
