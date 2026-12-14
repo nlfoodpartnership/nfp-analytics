@@ -1721,6 +1721,7 @@ const GEO_PLATFORMS = [
 
 let activGeoPlatform = null;
 let selectedGeoCountry = null;
+let activePartnershipName = null;
 
 function renderAnnualSection() {
   const el = document.getElementById('annual-content');
@@ -2803,6 +2804,7 @@ function setCategory(btn) {
     return;
   }
   if (activeCategory === 'partnerships') {
+    activePartnershipName = null;
     document.getElementById('partnerships-section').style.display = 'block';
     document.getElementById('cards-grid').style.display = 'none';
     document.getElementById('content-section').style.display = 'none';
@@ -3273,6 +3275,13 @@ async function loadInsightsData() {
 }
 
 // ── Partnerships tab ─────────────────────────────────────────────────────────
+function selectPartnership(name) {
+  activePartnershipName = name;
+  renderPartnershipsSection();
+  document.getElementById('partnerships-section').scrollTop = 0;
+  window.scrollTo({ top: document.getElementById('partnerships-section').offsetTop - 80, behavior: 'smooth' });
+}
+
 function renderPartnershipsSection() {
   const el = document.getElementById('partnerships-content');
   if (!el) return;
@@ -3384,6 +3393,187 @@ function renderPartnershipsSection() {
 
   const noDataCount = PARTNERSHIPS.length - results.length;
 
+  // ── Detail view ────────────────────────────────────────────────────────────
+  if (activePartnershipName) {
+    const p = results.find(r => r.name === activePartnershipName);
+    if (!p) { activePartnershipName = null; }
+    else {
+      // All content sorted by reach
+      const allSorted = [...p.matched].sort((a, b) => (b.pageViews || 0) - (a.pageViews || 0));
+
+      // Quarter breakdown table
+      const qTotals = {};
+      const qCounts = {};
+      for (const r of p.matched) {
+        const q = r.quarter;
+        qTotals[q] = (qTotals[q] || 0) + (r.pageViews || 0);
+        qCounts[q] = (qCounts[q] || 0) + 1;
+      }
+      const maxQReach = Math.max(...Object.values(qTotals), 1);
+
+      const qRows = ['Q1','Q2','Q3','Q4'].filter(q => qTotals[q]).map(q => {
+        const bar = Math.round((qTotals[q] / maxQReach) * 100);
+        return `<div style="display:grid;grid-template-columns:36px 1fr 100px;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid #334155;">
+          <span style="font-size:12px;font-weight:700;color:${p.color};">${q}</span>
+          <div style="background:#334155;border-radius:3px;height:6px;overflow:hidden;">
+            <div style="width:${bar}%;height:100%;background:${p.color};border-radius:3px;"></div>
+          </div>
+          <div style="text-align:right;">
+            <span style="font-size:13px;font-weight:600;color:#F1F5F9;">${qTotals[q].toLocaleString('nl-NL')}</span>
+            <span style="font-size:11px;color:#64748B;margin-left:4px;">(${qCounts[q]} item${qCounts[q]!==1?'s':''})</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      // Platform breakdown
+      const platTotals = {};
+      const platCounts = {};
+      for (const r of p.matched) {
+        platTotals[r.platform] = (platTotals[r.platform] || 0) + (r.pageViews || 0);
+        platCounts[r.platform] = (platCounts[r.platform] || 0) + 1;
+      }
+      const maxPReach = Math.max(...Object.values(platTotals), 1);
+      const platRows = Object.entries(platTotals).sort((a,b) => b[1]-a[1]).map(([pl, v]) => {
+        const bar = Math.round((v / maxPReach) * 100);
+        const c = PCOLOR[pl] || '#64748B';
+        return `<div style="display:grid;grid-template-columns:110px 1fr 100px;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid #334155;">
+          <span style="font-size:11px;font-weight:600;color:${c};">${PSHORT[pl]||pl}</span>
+          <div style="background:#334155;border-radius:3px;height:6px;overflow:hidden;">
+            <div style="width:${bar}%;height:100%;background:${c};border-radius:3px;"></div>
+          </div>
+          <div style="text-align:right;">
+            <span style="font-size:13px;font-weight:600;color:#F1F5F9;">${v.toLocaleString('nl-NL')}</span>
+            <span style="font-size:11px;color:#64748B;margin-left:4px;">(${platCounts[pl]})</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      // Content type breakdown
+      const typeTotals = {};
+      for (const r of p.matched) typeTotals[r.contentType] = (typeTotals[r.contentType] || 0) + (r.pageViews || 0);
+      const topType = Object.entries(typeTotals).sort((a,b)=>b[1]-a[1])[0];
+
+      // Best platform by reach per item (efficiency)
+      const platEfficiency = Object.entries(platTotals).map(([pl, total]) => ({
+        pl, avg: Math.round(total / platCounts[pl])
+      })).sort((a,b) => b.avg - a.avg);
+      const bestPlatEfficiency = platEfficiency[0];
+
+      // Full content table
+      const contentRows = allSorted.map((r, i) => {
+        const name = r.name.length > 80 ? r.name.slice(0, 77) + '…' : r.name;
+        const link = r.url && safeUrl(r.url) ? `href="${safeUrl(r.url)}" target="_blank" rel="noopener noreferrer"` : '';
+        const engagement = (r.likes||0) + (r.comments||0) + (r.shares||0);
+        return `<tr>
+          <td style="padding:8px 10px 8px 0;vertical-align:top;">
+            <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:${i<3?p.color:'#334155'};font-size:10px;font-weight:700;color:${i<3?'#fff':'#94A3B8'};flex-shrink:0;">${i+1}</span>
+          </td>
+          <td style="padding:8px 10px 8px 0;vertical-align:top;">
+            <${link?'a':'span'} ${link} style="font-size:12.5px;color:#CBD5E1;line-height:1.4;${link?'text-decoration:none;':''}">${escHtml(name)}</${link?'a':'span'}>
+            <div style="font-size:11px;color:#475569;margin-top:3px;">
+              <span style="color:${PCOLOR[r.platform]||'#64748B'}">${PSHORT[r.platform]||r.platform}</span>
+              <span style="margin:0 4px;">·</span>${escHtml(r.contentType)}
+              <span style="margin:0 4px;">·</span>${r.quarter}
+            </div>
+          </td>
+          <td style="padding:8px 0;text-align:right;vertical-align:top;white-space:nowrap;">
+            <div style="font-size:13px;font-weight:700;color:#F1F5F9;">${r.pageViews!=null?r.pageViews.toLocaleString('nl-NL'):'—'}</div>
+            ${r.uniqueVisitors!=null?`<div style="font-size:11px;color:#64748B;">${r.uniqueVisitors.toLocaleString('nl-NL')} vis.</div>`:''}
+          </td>
+          <td style="padding:8px 0 8px 12px;text-align:right;vertical-align:top;white-space:nowrap;color:#64748B;font-size:12px;">
+            ${engagement>0?engagement.toLocaleString('nl-NL'):'—'}
+          </td>
+        </tr>`;
+      }).join('');
+
+      el.innerHTML = `
+        <div style="margin-bottom:20px;display:flex;align-items:center;gap:14px;">
+          <button onclick="selectPartnership(null)" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:#1E293B;border:1px solid #334155;border-radius:8px;color:#94A3B8;font-size:13px;cursor:pointer;transition:color .15s;" onmouseover="this.style.color='#F1F5F9'" onmouseout="this.style.color='#94A3B8'">
+            ← All partnerships
+          </button>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:22px;">${p.icon}</span>
+            <div>
+              <div style="font-size:18px;font-weight:700;color:#F1F5F9;line-height:1.2;">${escHtml(p.name)}</div>
+              <div style="font-size:12px;color:#64748B;">${YEAR} · ${p.count} content item${p.count!==1?'s':''}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stat tiles -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:24px;">
+          <div style="background:#1E293B;border:1px solid #334155;border-top:3px solid ${p.color};border-radius:10px;padding:14px 16px;">
+            <div style="font-size:11px;color:#64748B;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Total reach</div>
+            <div style="font-size:24px;font-weight:800;color:${p.color};">${p.totalReach.toLocaleString('nl-NL')}</div>
+          </div>
+          ${p.totalVisitors>0?`<div style="background:#1E293B;border:1px solid #334155;border-top:3px solid ${p.color};border-radius:10px;padding:14px 16px;">
+            <div style="font-size:11px;color:#64748B;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Unique visitors</div>
+            <div style="font-size:24px;font-weight:800;color:#F1F5F9;">${p.totalVisitors.toLocaleString('nl-NL')}</div>
+          </div>`:''}
+          ${p.engagements>0?`<div style="background:#1E293B;border:1px solid #334155;border-top:3px solid ${p.color};border-radius:10px;padding:14px 16px;">
+            <div style="font-size:11px;color:#64748B;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Engagements</div>
+            <div style="font-size:24px;font-weight:800;color:#F1F5F9;">${p.engagements.toLocaleString('nl-NL')}</div>
+          </div>`:''}
+          <div style="background:#1E293B;border:1px solid #334155;border-top:3px solid ${p.color};border-radius:10px;padding:14px 16px;">
+            <div style="font-size:11px;color:#64748B;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Best quarter</div>
+            <div style="font-size:24px;font-weight:800;color:#F1F5F9;">${p.bestQ||'—'}</div>
+          </div>
+          <div style="background:#1E293B;border:1px solid #334155;border-top:3px solid ${p.color};border-radius:10px;padding:14px 16px;">
+            <div style="font-size:11px;color:#64748B;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Avg reach/item</div>
+            <div style="font-size:24px;font-weight:800;color:#F1F5F9;">${Math.round(p.totalReach/p.count).toLocaleString('nl-NL')}</div>
+          </div>
+        </div>
+
+        <!-- Insights row -->
+        <div style="background:#1E293B;border:1px solid #334155;border-radius:10px;padding:14px 18px;margin-bottom:24px;display:flex;flex-wrap:wrap;gap:16px;">
+          <div style="font-size:12px;color:#94A3B8;line-height:1.6;">
+            <strong style="color:#F1F5F9;">Best channel:</strong> ${PSHORT[platEfficiency[0]?.pl]||platEfficiency[0]?.pl||'—'} (${platEfficiency[0]?.avg.toLocaleString('nl-NL')} avg reach/item)
+          </div>
+          ${topType?`<div style="font-size:12px;color:#94A3B8;line-height:1.6;">
+            <strong style="color:#F1F5F9;">Top content type:</strong> ${escHtml(topType[0])} (${topType[1].toLocaleString('nl-NL')} reach)
+          </div>`:''}
+          <div style="font-size:12px;color:#94A3B8;line-height:1.6;">
+            <strong style="color:#F1F5F9;">Active quarters:</strong> ${p.activeQs.join(', ')}
+          </div>
+        </div>
+
+        <!-- Breakdown grid -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+          <div style="background:#1E293B;border:1px solid #334155;border-radius:10px;padding:16px 18px;">
+            <div style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">Reach by quarter</div>
+            ${qRows||'<div style="color:#64748B;font-size:13px;">No data</div>'}
+          </div>
+          <div style="background:#1E293B;border:1px solid #334155;border-radius:10px;padding:16px 18px;">
+            <div style="font-size:11px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">Reach by channel</div>
+            ${platRows||'<div style="color:#64748B;font-size:13px;">No data</div>'}
+          </div>
+        </div>
+
+        <!-- Full content table -->
+        <div style="background:#1E293B;border:1px solid #334155;border-radius:10px;overflow:hidden;">
+          <div style="padding:14px 18px;border-bottom:1px solid #334155;display:flex;align-items:center;justify-content:space-between;">
+            <div style="font-size:13px;font-weight:700;color:#F1F5F9;">All content</div>
+            <div style="font-size:11px;color:#64748B;">${p.count} item${p.count!==1?'s':''} · sorted by reach</div>
+          </div>
+          <div style="padding:0 18px;overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;">
+              <thead>
+                <tr style="border-bottom:1px solid #334155;">
+                  <th style="text-align:left;padding:8px 10px 8px 0;font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.06em;width:28px;">#</th>
+                  <th style="text-align:left;padding:8px 10px 8px 0;font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.06em;">Content</th>
+                  <th style="text-align:right;padding:8px 0;font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;">Reach</th>
+                  <th style="text-align:right;padding:8px 0 8px 12px;font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;">Engage</th>
+                </tr>
+              </thead>
+              <tbody>${contentRows}</tbody>
+            </table>
+          </div>
+        </div>`;
+      return;
+    }
+  }
+
+  // ── Grid view ──────────────────────────────────────────────────────────────
   const cardHtml = results.map(p => {
     const pills = p.platforms.map(pl =>
       `<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;background:${(PCOLOR[pl]||'#334155')}22;color:${PCOLOR[pl]||'#94A3B8'};border:1px solid ${(PCOLOR[pl]||'#334155')}55;">${PSHORT[pl]||pl}</span>`
@@ -3410,7 +3600,7 @@ function renderPartnershipsSection() {
       ? `<span style="font-size:11px;color:#64748B;">${p.engagements.toLocaleString('nl-NL')} engagements</span>`
       : '';
 
-    return `<div style="background:#1E293B;border:1px solid #334155;border-left:4px solid ${p.color};border-radius:12px;overflow:hidden;display:flex;flex-direction:column;">
+    return `<div onclick="selectPartnership('${p.name.replace(/'/g, "\\'")}')" style="background:#1E293B;border:1px solid #334155;border-left:4px solid ${p.color};border-radius:12px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:border-color .15s,transform .1s;" onmouseover="this.style.borderColor='${p.color}';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='#334155';this.style.borderLeftColor='${p.color}';this.style.transform='none'">
       <div style="padding:18px 20px 14px;">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:9px;min-width:0;">
